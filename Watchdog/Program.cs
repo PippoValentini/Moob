@@ -73,8 +73,11 @@ internal class Program
     new KeyboardButton[] { new KeyboardButton("U") },
     new KeyboardButton[] { new KeyboardButton("K FG") },
     new KeyboardButton[] { new KeyboardButton("K MW") },
-    //new KeyboardButton[] { new KeyboardButton("KONEM") },//si può sostituire
-    //new KeyboardButton[] { new KeyboardButton("KTENS") },//si può sostituire
+    new KeyboardButton[] { new KeyboardButton("K R6S") },
+    new KeyboardButton[] { new KeyboardButton("K P") },
+    new KeyboardButton[] { new KeyboardButton("K BC") },
+    new KeyboardButton[] { new KeyboardButton("K MV") },
+    new KeyboardButton[] { new KeyboardButton("K DL") },
     new KeyboardButton[] { new KeyboardButton("SD") },
 })
                 {
@@ -89,20 +92,15 @@ internal class Program
                 await bot.SendTextMessageAsync(chatId, "Killing All");
                 break;
 
+            case "U":
+                await UpdateUser();
+                break;
+
             case "K FG":
                 KillTelegram();
                 KillFallGuys();
                 KillEpicGames();
                 await bot.SendTextMessageAsync(chatId, "Killing Fall Guys");
-                break;
-
-            case "U":
-                await UpdateUser();
-                break;
-
-            case "SD":
-                await bot.SendTextMessageAsync(chatId, "Shutting down. Bye Bye");
-                ShutdownPc();
                 break;
 
             case "K MW":
@@ -112,17 +110,46 @@ internal class Program
                 await bot.SendTextMessageAsync(chatId, "Killing Make Way");
                 break;
 
-            //case "KONEM"://si può sostituire
-            // await Task.Delay(60000);
-            // KillAll();
-            // await bot.SendTextMessageAsync(chatId, ".");
-            // break;
+            case "K R6S":
+                KillTelegram();
+                KillRainbow();
+                KillUbisoft();
+                KillEpicGames();
+                await bot.SendTextMessageAsync(chatId, "Killing Rainbow 6 Siege");
+                break;
 
-            //case "KTENS"://si può sostituire
-            // await Task.Delay(10000);
-            // KillAll();
-            // await bot.SendTextMessageAsync(chatId, ".");
-            // break;
+            case "K P":
+                KillTelegram();
+                KillPolytopia();
+                KillEpicGames();
+                await bot.SendTextMessageAsync(chatId, "Killing Polytopia");
+                break;
+
+            case "K BC":
+                KillTelegram();
+                KillSteam();
+                KillBongoCat();
+                await bot.SendTextMessageAsync(chatId, "Killing BongoCat");
+                break;
+
+            case "K MV":
+                KillTelegram();
+                KillMonumentValley();
+                KillEpicGames();
+                await bot.SendTextMessageAsync(chatId, "Killing Monument Valley");
+                break;
+
+            case "K DL":
+                KillTelegram();
+                KillDeathLoop();
+                KillEpicGames();
+                await bot.SendTextMessageAsync(chatId, "Killing DeathLoop");
+                break;
+
+            case "SD":
+                await bot.SendTextMessageAsync(chatId, "Shutting down. Bye Bye");
+                ShutdownPc();
+                break;
 
             default:
                 await bot.SendTextMessageAsync(chatId, "I don't understand...");
@@ -142,7 +169,14 @@ internal class Program
         await SendStatus("EG", "EpicGamesLauncher");
         await SendStatus("F", "FallGuys_client_game");
         await SendStatus("MW", "Make Way");
-        //await SendStatus("R", "RainbowSix");//si può sostituire
+        await SendStatus("DL", "DeathLoop");
+        await SendStatus("S", "Steam");
+        await SendStatus("BC", "BongoCat");
+        await SendStatus("MV", "Monument Valley");
+        await SendStatus("P", "Polytopia");
+        await SendStatus("R6S", "RainbowSix");
+        await SendStatus("UC", "upc");
+        await botClient.SendTextMessageAsync(PippoId, "Update completed");
     }
 
     static async Task SendStatus(string prefix, string processName)
@@ -169,7 +203,13 @@ internal class Program
     static void KillEpicGames() => KillProcess("EpicGamesLauncher");
     static void KillTelegram() => KillProcess("Telegram");
     static void KillMakeWay() => KillProcess("Make Way");
-    static void KillRainbow6Siege() => KillProcess("RainbowSix");//si può sostituire
+    static void KillDeathLoop() => KillProcess("DeathLoop");
+    static void KillSteam() => KillProcess("Steam");
+    static void KillBongoCat() => KillProcess("BongoCat");
+    static void KillMonumentValley() => KillProcess("Monument Valley");
+    static void KillPolytopia() => KillProcess("Polytopia");
+    static void KillRainbow() => KillProcess("RainbowSix");
+    static void KillUbisoft() => KillProcess("upc");
 
     static void KillAll()
     {
@@ -177,7 +217,13 @@ internal class Program
         KillEpicGames();
         KillTelegram();
         KillMakeWay();
-        //KillRainbow6Siege();KillMakeWay
+        KillDeathLoop();
+        KillSteam();
+        KillBongoCat();
+        KillMonumentValley();
+        KillPolytopia();
+        KillRainbow();
+        KillUbisoft();
     }
 
     static void ShutdownPc()
