@@ -8,6 +8,7 @@ using Telegram.Bot.Types.ReplyMarkups;
 // cose da fare sul pc della vittima:
 // 1- Clonare la repo di git
 // 2- scaricare .NET 8 RunTime per console app --> https://builds.dotnet.microsoft.com/dotnet/Runtime/8.0.19/dotnet-runtime-8.0.19-win-x64.exe
+// 3- complilare la soluzione dopo ogni pull (al pc della vittima)
 
 // per chiudere WatchdogBot si può usare il Task Manager -->
 // usa "ctrl + shift + esc" per aprire il Task Manager, clicca su dettagli, cerca "WatchdogBot.exe" e termina il processo
