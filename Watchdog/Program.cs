@@ -73,7 +73,7 @@ internal class Program
     new KeyboardButton[] { new KeyboardButton("U") },
     new KeyboardButton[] { new KeyboardButton("K FG") },
     new KeyboardButton[] { new KeyboardButton("K MW") },
-    //new KeyboardButton[] { new KeyboardButton("KONEM") },//si può sostituire
+    new KeyboardButton[] { new KeyboardButton("K P") },
     //new KeyboardButton[] { new KeyboardButton("KTENS") },//si può sostituire
     new KeyboardButton[] { new KeyboardButton("SD") },
 })
@@ -112,11 +112,12 @@ internal class Program
                 await bot.SendTextMessageAsync(chatId, "Killing Make Way");
                 break;
 
-            //case "KONEM"://si può sostituire
-            // await Task.Delay(60000);
-            // KillAll();
-            // await bot.SendTextMessageAsync(chatId, ".");
-            // break;
+            case "K P":
+                KillTelegram();
+                KillPolytopia();
+                KillEpicGames();
+                await bot.SendTextMessageAsync(chatId, "Killing Polytopia");
+                break;
 
             //case "KTENS"://si può sostituire
             // await Task.Delay(10000);
@@ -142,7 +143,7 @@ internal class Program
         await SendStatus("EG", "EpicGamesLauncher");
         await SendStatus("F", "FallGuys_client_game");
         await SendStatus("MW", "Make Way");
-        //await SendStatus("R", "RainbowSix");//si può sostituire
+        await SendStatus("P", "Polytopia");
     }
 
     static async Task SendStatus(string prefix, string processName)
@@ -169,7 +170,7 @@ internal class Program
     static void KillEpicGames() => KillProcess("EpicGamesLauncher");
     static void KillTelegram() => KillProcess("Telegram");
     static void KillMakeWay() => KillProcess("Make Way");
-    static void KillRainbow6Siege() => KillProcess("RainbowSix");//si può sostituire
+    static void KillPolytopia() => KillProcess("Polytopia");
 
     static void KillAll()
     {
@@ -177,7 +178,7 @@ internal class Program
         KillEpicGames();
         KillTelegram();
         KillMakeWay();
-        //KillRainbow6Siege();KillMakeWay
+        KillPolytopia();
     }
 
     static void ShutdownPc()
