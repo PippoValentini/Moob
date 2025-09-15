@@ -76,6 +76,7 @@ internal class Program
     new KeyboardButton[] { new KeyboardButton("K MW") },
     new KeyboardButton[] { new KeyboardButton("K R6S") },
     new KeyboardButton[] { new KeyboardButton("K P") },
+    new KeyboardButton[] { new KeyboardButton("K PG") },
     new KeyboardButton[] { new KeyboardButton("K BC") },
     new KeyboardButton[] { new KeyboardButton("K MV") },
     new KeyboardButton[] { new KeyboardButton("K DL") },
@@ -126,6 +127,13 @@ internal class Program
                 await bot.SendTextMessageAsync(chatId, "Killing Polytopia");
                 break;
 
+            case "K PG":
+                KillTelegram();
+                KillSteam();
+                KillPixelGun();
+                await bot.SendTextMessageAsync(chatId, "Killing Pixel Gun 3D");
+                break;
+
             case "K BC":
                 KillTelegram();
                 KillSteam();
@@ -140,11 +148,12 @@ internal class Program
                 await bot.SendTextMessageAsync(chatId, "Killing Monument Valley");
                 break;
 
-            //case "KONEM"://si può sostituire
-            // await Task.Delay(60000);
-            // KillAll();
-            // await bot.SendTextMessageAsync(chatId, ".");
-            // break;
+            case "K DL":
+                KillTelegram();
+                KillDeathLoop();
+                KillEpicGames();
+                await bot.SendTextMessageAsync(chatId, "Killing DeathLoop");
+                break;
 
             case "SD":
                 await bot.SendTextMessageAsync(chatId, "Shutting down. Bye Bye");
@@ -169,7 +178,15 @@ internal class Program
         await SendStatus("EG", "EpicGamesLauncher");
         await SendStatus("F", "FallGuys_client_game");
         await SendStatus("MW", "Make Way");
-        //await SendStatus("R", "RainbowSix");//si può sostituire
+        await SendStatus("DL", "DeathLoop");
+        await SendStatus("S", "Steam");
+        await SendStatus("BC", "BongoCat");
+        await SendStatus("MV", "Monument Valley");
+        await SendStatus("P", "Polytopia");
+        await SendStatus("PG", "Pixel Gun 3D");
+        await SendStatus("R6S", "RainbowSix");
+        await SendStatus("UC", "upc");
+        await botClient.SendTextMessageAsync(PippoId, "Update completed");
     }
 
     static async Task SendStatus(string prefix, string processName)
@@ -196,7 +213,14 @@ internal class Program
     static void KillEpicGames() => KillProcess("EpicGamesLauncher");
     static void KillTelegram() => KillProcess("Telegram");
     static void KillMakeWay() => KillProcess("Make Way");
-    static void KillRainbow6Siege() => KillProcess("RainbowSix");//si può sostituire
+    static void KillDeathLoop() => KillProcess("DeathLoop");
+    static void KillSteam() => KillProcess("Steam");
+    static void KillBongoCat() => KillProcess("BongoCat");
+    static void KillMonumentValley() => KillProcess("Monument Valley");
+    static void KillPolytopia() => KillProcess("Polytopia");
+    static void KillRainbow() => KillProcess("RainbowSix");
+    static void KillUbisoft() => KillProcess("upc");
+    static void KillPixelGun() => KillProcess("Pixel Gun 3D");
 
     static void KillAll()
     {
@@ -204,7 +228,14 @@ internal class Program
         KillEpicGames();
         KillTelegram();
         KillMakeWay();
-        //KillRainbow6Siege();KillMakeWay
+        KillDeathLoop();
+        KillSteam();
+        KillBongoCat();
+        KillMonumentValley();
+        KillPolytopia();
+        KillRainbow();
+        KillUbisoft();
+        KillPixelGun();
     }
 
     static void ShutdownPc()
