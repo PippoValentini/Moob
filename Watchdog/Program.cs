@@ -8,6 +8,7 @@ using Telegram.Bot.Types.ReplyMarkups;
 // cose da fare sul pc della vittima:
 // 1- Clonare la repo di git
 // 2- scaricare .NET 8 RunTime per console app --> https://builds.dotnet.microsoft.com/dotnet/Runtime/8.0.19/dotnet-runtime-8.0.19-win-x64.exe
+// 3- complilare la soluzione dopo ogni pull (al pc della vittima)
 
 // per chiudere WatchdogBot si può usare il Task Manager -->
 // usa "ctrl + shift + esc" per aprire il Task Manager, clicca su dettagli, cerca "WatchdogBot.exe" e termina il processo
@@ -73,8 +74,11 @@ internal class Program
     new KeyboardButton[] { new KeyboardButton("U") },
     new KeyboardButton[] { new KeyboardButton("K FG") },
     new KeyboardButton[] { new KeyboardButton("K MW") },
+    new KeyboardButton[] { new KeyboardButton("K R6S") },
     new KeyboardButton[] { new KeyboardButton("K P") },
-    //new KeyboardButton[] { new KeyboardButton("KTENS") },//si può sostituire
+    new KeyboardButton[] { new KeyboardButton("K BC") },
+    new KeyboardButton[] { new KeyboardButton("K MV") },
+    new KeyboardButton[] { new KeyboardButton("K DL") },
     new KeyboardButton[] { new KeyboardButton("SD") },
 })
                 {
@@ -89,20 +93,15 @@ internal class Program
                 await bot.SendTextMessageAsync(chatId, "Killing All");
                 break;
 
+            case "U":
+                await UpdateUser();
+                break;
+
             case "K FG":
                 KillTelegram();
                 KillFallGuys();
                 KillEpicGames();
                 await bot.SendTextMessageAsync(chatId, "Killing Fall Guys");
-                break;
-
-            case "U":
-                await UpdateUser();
-                break;
-
-            case "SD":
-                await bot.SendTextMessageAsync(chatId, "Shutting down. Bye Bye");
-                ShutdownPc();
                 break;
 
             case "K MW":
@@ -112,6 +111,14 @@ internal class Program
                 await bot.SendTextMessageAsync(chatId, "Killing Make Way");
                 break;
 
+            case "K R6S":
+                KillTelegram();
+                KillRainbow();
+                KillUbisoft();
+                KillEpicGames();
+                await bot.SendTextMessageAsync(chatId, "Killing Rainbow 6 Siege");
+                break;
+
             case "K P":
                 KillTelegram();
                 KillPolytopia();
@@ -119,11 +126,30 @@ internal class Program
                 await bot.SendTextMessageAsync(chatId, "Killing Polytopia");
                 break;
 
-            //case "KTENS"://si può sostituire
-            // await Task.Delay(10000);
+            case "K BC":
+                KillTelegram();
+                KillSteam();
+                KillBongoCat();
+                await bot.SendTextMessageAsync(chatId, "Killing BongoCat");
+                break;
+
+            case "K MV":
+                KillTelegram();
+                KillMonumentValley();
+                KillEpicGames();
+                await bot.SendTextMessageAsync(chatId, "Killing Monument Valley");
+                break;
+
+            //case "KONEM"://si può sostituire
+            // await Task.Delay(60000);
             // KillAll();
             // await bot.SendTextMessageAsync(chatId, ".");
             // break;
+
+            case "SD":
+                await bot.SendTextMessageAsync(chatId, "Shutting down. Bye Bye");
+                ShutdownPc();
+                break;
 
             default:
                 await bot.SendTextMessageAsync(chatId, "I don't understand...");
@@ -143,7 +169,7 @@ internal class Program
         await SendStatus("EG", "EpicGamesLauncher");
         await SendStatus("F", "FallGuys_client_game");
         await SendStatus("MW", "Make Way");
-        await SendStatus("P", "Polytopia");
+        //await SendStatus("R", "RainbowSix");//si può sostituire
     }
 
     static async Task SendStatus(string prefix, string processName)
@@ -170,7 +196,7 @@ internal class Program
     static void KillEpicGames() => KillProcess("EpicGamesLauncher");
     static void KillTelegram() => KillProcess("Telegram");
     static void KillMakeWay() => KillProcess("Make Way");
-    static void KillPolytopia() => KillProcess("Polytopia");
+    static void KillRainbow6Siege() => KillProcess("RainbowSix");//si può sostituire
 
     static void KillAll()
     {
@@ -178,7 +204,7 @@ internal class Program
         KillEpicGames();
         KillTelegram();
         KillMakeWay();
-        KillPolytopia();
+        //KillRainbow6Siege();KillMakeWay
     }
 
     static void ShutdownPc()
