@@ -78,7 +78,7 @@ internal class Program
     new KeyboardButton[] { new KeyboardButton("K P") },
     new KeyboardButton[] { new KeyboardButton("K PG") },
     new KeyboardButton[] { new KeyboardButton("K BC") },
-    new KeyboardButton[] { new KeyboardButton("K MV") },
+    new KeyboardButton[] { new KeyboardButton("K GC") },
     new KeyboardButton[] { new KeyboardButton("K DL") },
     new KeyboardButton[] { new KeyboardButton("SD") },
 })
@@ -141,11 +141,10 @@ internal class Program
                 await bot.SendTextMessageAsync(chatId, "Killing BongoCat");
                 break;
 
-            case "K MV":
+            case "K GC":
                 KillTelegram();
-                KillMonumentValley();
-                KillEpicGames();
-                await bot.SendTextMessageAsync(chatId, "Killing Monument Valley");
+                KillGoogleChrome();
+                await bot.SendTextMessageAsync(chatId, "Killing Google Chrome");
                 break;
 
             case "K DL":
@@ -181,7 +180,7 @@ internal class Program
         await SendStatus("DL", "DeathLoop");
         await SendStatus("S", "Steam");
         await SendStatus("BC", "BongoCat");
-        await SendStatus("MV", "Monument Valley");
+        await SendStatus("GC", "Google Chrome");
         await SendStatus("P", "Polytopia");
         await SendStatus("PG", "Pixel Gun 3D");
         await SendStatus("R6S", "RainbowSix");
@@ -216,7 +215,7 @@ internal class Program
     static void KillDeathLoop() => KillProcess("DeathLoop");
     static void KillSteam() => KillProcess("Steam");
     static void KillBongoCat() => KillProcess("BongoCat");
-    static void KillMonumentValley() => KillProcess("Monument Valley");
+    static void KillGoogleChrome() => KillProcess("chrome");
     static void KillPolytopia() => KillProcess("Polytopia");
     static void KillRainbow() => KillProcess("RainbowSix");
     static void KillUbisoft() => KillProcess("upc");
@@ -231,7 +230,7 @@ internal class Program
         KillDeathLoop();
         KillSteam();
         KillBongoCat();
-        KillMonumentValley();
+        KillGoogleChrome();
         KillPolytopia();
         KillRainbow();
         KillUbisoft();
