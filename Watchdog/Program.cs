@@ -75,11 +75,11 @@ internal class Program
     new KeyboardButton[] { new KeyboardButton("K FG") },
     new KeyboardButton[] { new KeyboardButton("K MW") },
     new KeyboardButton[] { new KeyboardButton("K R6S") },
-    new KeyboardButton[] { new KeyboardButton("K P") },
+    new KeyboardButton[] { new KeyboardButton("K BP") },
     new KeyboardButton[] { new KeyboardButton("K PG") },
     new KeyboardButton[] { new KeyboardButton("K BC") },
     new KeyboardButton[] { new KeyboardButton("K GC") },
-    new KeyboardButton[] { new KeyboardButton("K DL") },
+    new KeyboardButton[] { new KeyboardButton("K ES") },
     new KeyboardButton[] { new KeyboardButton("SD") },
 })
                 {
@@ -147,11 +147,10 @@ internal class Program
                 await bot.SendTextMessageAsync(chatId, "Killing Google Chrome");
                 break;
 
-            case "K DL":
+            case "K ES":
                 KillTelegram();
-                KillDeathLoop();
-                KillEpicGames();
-                await bot.SendTextMessageAsync(chatId, "Killing DeathLoop");
+                KillEden();
+                await bot.SendTextMessageAsync(chatId, "Killing Eden (Switch)");
                 break;
 
             case "SD":
@@ -177,7 +176,7 @@ internal class Program
         await SendStatus("EG", "EpicGamesLauncher");
         await SendStatus("F", "FallGuys_client_game");
         await SendStatus("MW", "Make Way");
-        await SendStatus("DL", "DeathLoop");
+        await SendStatus("ES", "eden");
         await SendStatus("S", "Steam");
         await SendStatus("BC", "BongoCat");
         await SendStatus("GC", "Google Chrome");
@@ -212,7 +211,7 @@ internal class Program
     static void KillEpicGames() => KillProcess("EpicGamesLauncher");
     static void KillTelegram() => KillProcess("Telegram");
     static void KillMakeWay() => KillProcess("Make Way");
-    static void KillDeathLoop() => KillProcess("DeathLoop");
+    static void KillEden() => KillProcess("eden");
     static void KillSteam() => KillProcess("Steam");
     static void KillBongoCat() => KillProcess("BongoCat");
     static void KillGoogleChrome() => KillProcess("chrome");
@@ -227,7 +226,7 @@ internal class Program
         KillEpicGames();
         KillTelegram();
         KillMakeWay();
-        KillDeathLoop();
+        KillEden();
         KillSteam();
         KillBongoCat();
         KillGoogleChrome();
