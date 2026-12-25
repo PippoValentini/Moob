@@ -26,5 +26,3 @@ The following must be installed on the target PC:
    ```bash
    git clone [https://github.com/PippoValentini/Moob.git](https://github.com/PippoValentini/Moob.git)
    cd Moob
-
-Translated with DeepL.com (free version)
