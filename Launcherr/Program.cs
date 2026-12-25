@@ -6,7 +6,7 @@ class Launcher
 {
     static void Main(string[] args)
     {
-        // Percorso assoluto di Watchdog.exe a partire dalla posizione di Launcherr.exe
+        // Absolute path to Watchdog.exe relative to the location of Launcherr.exe
         string pathToBotExe = Path.GetFullPath(
     Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Watchdog", "bin", "Debug", "net8.0", "Watchdog.exe")
 );
@@ -14,7 +14,7 @@ class Launcher
         Console.WriteLine("🔍 Verifica percorso BotExe:");
         Console.WriteLine(pathToBotExe);
 
-        // Controllo che il file esista
+        // Checks that the file exist
         if (!File.Exists(pathToBotExe))
         {
             Console.ForegroundColor = ConsoleColor.Red;
@@ -23,7 +23,7 @@ class Launcher
             return;
         }
 
-        // Configurazione processo
+        // Process configuration
         var psi = new ProcessStartInfo
         {
             FileName = pathToBotExe,
