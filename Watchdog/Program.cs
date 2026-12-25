@@ -5,10 +5,10 @@ using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 using Telegram.Bot.Types.ReplyMarkups;
 
-// Things to do on the victim’s PC:
+// Requirements and setup on the destination PC:
 // 1- Clone the Git repository
 // 2- Download the .NET 8 Runtime for console apps --> https://builds.dotnet.microsoft.com/dotnet/Runtime/8.0.19/dotnet-runtime-8.0.19-win-x64.exe
-// 3- Compile the solution after each pull (on the victim’s PC)
+// 3- Compile the solution after each pull (on the destination PC)
 
 // To close WatchdogBot, you can use the Task Manager -->
 // Press ‘Ctrl + Shift + Esc’ to open the Task Manager, click on ‘Details’, search for ‘WatchdogBot.exe’ and end the process
@@ -19,8 +19,8 @@ internal class Program
     static string green = "✅";
     static string red = "❌";
 
-    static string BotToken = "8902466006:AAFPbYLGJ1hUISo0t3n9aOr4f8a0dMYgVcM"; // Token del bot
-    static long UserId = 6341619196;  // Telegram user ID
+    static string BotToken = "insert_here_your_bot_token"; // Bot's token
+    static long UserId = 123456789;  // Insert your Telegram's User ID
 
     static ITelegramBotClient botClient = new TelegramBotClient(BotToken);
 
