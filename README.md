@@ -1,6 +1,7 @@
 # Moob
 
 A remote control system for Windows PCs via a Telegram bot, developed in **C# (.NET 8)**. It allows you to monitor the status of specific games or launchers that are running, close them remotely, or shut down the computer directly from a Telegram chat.
+Follow the below instruction for all the steps!!
 
 ## Solution Structure
 
