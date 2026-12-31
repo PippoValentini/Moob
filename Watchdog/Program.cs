@@ -13,7 +13,7 @@ using File = System.IO.File;
 // 3- Compile the solution after each pull (on the destination PC)
 
 // To close WatchdogBot, you can use the Task Manager -->
-// Press ‘Ctrl + Shift + Esc’ to open the Task Manager, click on ‘Details’, search for ‘WatchdogBot.exe’ and end the process
+// Press ‘Ctrl + Shift + Es3c’ to open the Task Manager, click on ‘Details’, search for ‘WatchdogBot.exe’ and end the process
 
 internal class CommandConfig
 {
@@ -24,6 +24,18 @@ internal class CommandConfig
 
 internal class Program
 {
+    enum BotState
+    {
+        None,
+        Adding_ButtonName,
+        Adding_StatusPrefix,
+        Adding_Processes,
+        Removing_Button
+    }
+
+    static BotState currentState = BotState.None;
+    static CommandConfig pendingCommand = new();
+
     static string green = "✅";
     static string red = "❌";
 
@@ -78,8 +90,23 @@ internal class Program
             await bot.SendTextMessageAsync(UserId, $"Someone contacted me! Text: {rawText}", cancellationToken: cancellationToken);
             return;
         }
+        // Allows to cancel every time
+        if (text == "ANNULLA")
+        {
+            currentState = BotState.None;
+            pendingCommand = new();
+            await bot.SendTextMessageAsync(chatId, "Operation cancelled.", replyMarkup: BuildKeyboard(), cancellationToken: cancellationToken);
+            return;
+        }
 
-        // Comandi di gestione dinamica (/add, /remove, /list)
+        // If the user is in the middle of a wizard
+        if (currentState != BotState.None)
+        {
+            await HandleConversationStep(chatId, rawText, cancellationToken);
+            return;
+        }
+
+        //Dynamic managment controls (/add, /remove, /list)
         if (text.StartsWith("/ADD "))
         {
             await HandleAddCommand(chatId, rawText, cancellationToken);
@@ -116,6 +143,32 @@ internal class Program
 
             case "UPDATE":
                 await UpdateUser(cancellationToken);
+                break;
+
+            case "ADD BUTTON":
+                currentState = BotState.Adding_ButtonName;
+                pendingCommand = new CommandConfig();
+                await bot.SendTextMessageAsync(
+                    chatId,
+                    "1/3 — What would you like to call the new button? (ex. KILL SPOTIFY)",
+                    replyMarkup: BuildCancelKeyboard(),
+                    cancellationToken: cancellationToken
+                );
+                break;
+
+            case "REMOVE BUTTON":
+                if (Commands.Count == 0)
+                {
+                    await bot.SendTextMessageAsync(chatId, "There aren't any custom buttons to remove", cancellationToken: cancellationToken);
+                    break;
+                }
+                currentState = BotState.Removing_Button;
+                await bot.SendTextMessageAsync(
+                    chatId,
+                    "Which button would you like to remove? Press it below:",
+                    replyMarkup: BuildRemoveKeyboard(),
+                    cancellationToken: cancellationToken
+                );
                 break;
 
             case "SHUT DOWN":
@@ -192,7 +245,7 @@ internal class Program
 
         if (removed == 0)
         {
-            await botClient.SendTextMessageAsync(chatId, $"NO buttons founded as '{button}'.", cancellationToken: ct);
+            await botClient.SendTextMessageAsync(chatId, $"NO buttons found as '{button}'.", cancellationToken: ct);
             return;
         }
 
@@ -222,7 +275,10 @@ internal class Program
         var rows = new List<KeyboardButton[]>
         {
             new[] { new KeyboardButton("KILL ALL") },
-            new[] { new KeyboardButton("UPDATE") }
+            new[] { new KeyboardButton("UPDATE") },
+            new[] { new KeyboardButton("ADD BUTTON") },
+            new[] { new KeyboardButton("REMOVE BUTTON") },
+            new[] { new KeyboardButton("SHUT DOWN") }
         };
 
         foreach (var cmd in Commands)
@@ -316,5 +372,79 @@ internal class Program
             UseShellExecute = false
         };
         Process.Start(psi);
+    }
+
+    static async Task HandleConversationStep(long chatId, string rawText, CancellationToken ct)
+    {
+        switch (currentState)
+        {
+            case BotState.Adding_ButtonName:
+                string btnName = rawText.ToUpperInvariant();
+                if (btnName is "KILL ALL" or "UPDATE" or "SHUT DOWN" or "/START" or "ADD BUTTON" or "REMOVE BUTTON" or "CANCEL")
+                {
+                    await botClient.SendTextMessageAsync(chatId, "Name not avaible, choose another one:", cancellationToken: ct);
+                    return;
+                }
+                pendingCommand.Button = btnName;
+                currentState = BotState.Adding_StatusPrefix;
+                await botClient.SendTextMessageAsync(chatId, "2/3 — What is the code for the UPDATE status? (es. S o DC)", cancellationToken: ct);
+                break;
+
+            case BotState.Adding_StatusPrefix:
+                pendingCommand.StatusPrefix = rawText.ToUpperInvariant();
+                currentState = BotState.Adding_Processes;
+                await botClient.SendTextMessageAsync(chatId, "3/3 — Enter the name of the .exe file/process (ex. Spotify or Steam):", cancellationToken: ct);
+                break;
+
+            case BotState.Adding_Processes:
+                var procs = rawText
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(p => Path.GetFileNameWithoutExtension(p))
+                    .ToList();
+
+                if (procs.Count == 0)
+                {
+                    await botClient.SendTextMessageAsync(chatId, "Enter a valid process name:", cancellationToken: ct);
+                    return;
+                }
+
+                pendingCommand.Processes = procs;
+                Commands.RemoveAll(c => c.Button.Equals(pendingCommand.Button, StringComparison.OrdinalIgnoreCase));
+                Commands.Add(pendingCommand);
+                SaveConfig();
+
+                currentState = BotState.None;
+                await botClient.SendTextMessageAsync(
+                    chatId,
+                    $"✅ Button Added '{pendingCommand.Button}' ({string.Join(", ", procs)}).",
+                    replyMarkup: BuildKeyboard(),
+                    cancellationToken: ct
+                );
+                pendingCommand = new();
+                break;
+
+            case BotState.Removing_Button:
+                string toRemove = rawText.ToUpperInvariant();
+                int removed = Commands.RemoveAll(c => c.Button.Equals(toRemove, StringComparison.OrdinalIgnoreCase));
+                if (removed > 0) SaveConfig();
+                currentState = BotState.None;
+
+                string msg = removed > 0
+                    ? $"🗑️ Button removed '{toRemove}'."
+                    : $"No buttons found as '{toRemove}'.";
+
+                await botClient.SendTextMessageAsync(chatId, msg, replyMarkup: BuildKeyboard(), cancellationToken: ct);
+                break;
+        }
+    }
+
+    static ReplyKeyboardMarkup BuildCancelKeyboard() =>
+        new(new[] { new[] { new KeyboardButton("CANCEL") } }) { ResizeKeyboard = true };
+
+    static ReplyKeyboardMarkup BuildRemoveKeyboard()
+    {
+        var rows = Commands.Select(c => new[] { new KeyboardButton(c.Button) }).ToList();
+        rows.Add(new[] { new KeyboardButton("CANCEL") });
+        return new ReplyKeyboardMarkup(rows) { ResizeKeyboard = true };
     }
 }
