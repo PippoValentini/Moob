@@ -1,9 +1,11 @@
 ﻿using System.Diagnostics;
+using System.Text.Json;
 using Telegram.Bot;
 using Telegram.Bot.Polling;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 using Telegram.Bot.Types.ReplyMarkups;
+using File = System.IO.File;
 
 // Requirements and setup on the destination PC:
 // 1- Clone the Git repository
@@ -13,20 +15,30 @@ using Telegram.Bot.Types.ReplyMarkups;
 // To close WatchdogBot, you can use the Task Manager -->
 // Press ‘Ctrl + Shift + Esc’ to open the Task Manager, click on ‘Details’, search for ‘WatchdogBot.exe’ and end the process
 
+internal class CommandConfig
+{
+    public string Button { get; set; } = "";
+    public string StatusPrefix { get; set; } = "";
+    public List<string> Processes { get; set; } = new();
+}
 
 internal class Program
 {
     static string green = "✅";
     static string red = "❌";
 
-    static string BotToken = "insert_here_your_bot_token"; // Bot's token
-    static long UserId = 123456789;  // Insert your Telegram's User ID
+    static string BotToken = "8902466006:AAFPbYLGJ1hUISo0t3n9aOr4f8a0dMYgVcM"; // Bot's token
+    static long UserId = 6341619196;  // Insert your Telegram's User ID
+
+    static readonly string ConfigPath = Path.Combine(AppContext.BaseDirectory, "commands.json");
+    static List<CommandConfig> Commands = new();
 
     static ITelegramBotClient botClient = new TelegramBotClient(BotToken);
 
     static async Task Main()
     {
-        Console.WriteLine("Bot avviato. Attendere...");
+        LoadConfig();
+        Console.WriteLine($"Bot started with {Commands.Count} custom commands. Wait...");
 
         var cts = new CancellationTokenSource();
 
@@ -43,7 +55,7 @@ internal class Program
         );
 
         var me = await botClient.GetMeAsync();
-        Console.WriteLine($"Bot connesso come {me.Username}");
+        Console.WriteLine($"Bot connected as {me.Username}");
 
         await Task.Delay(-1);
     }
@@ -53,111 +65,225 @@ internal class Program
         if (update.Message is not { Type: MessageType.Text } message)
             return;
 
-        var text = message.Text!.ToUpperInvariant().Trim();
+        var rawText = message.Text!.Trim();
+        var text = rawText.ToUpperInvariant();
         var chatId = message.Chat.Id;
-        Console.WriteLine($"Testo ricevuto: '{text}'");
-        await bot.SendTextMessageAsync(chatId, $"Testo ricevuto: '{text}'");
+
+        Console.WriteLine($"Text received: '{text}'");
+        await bot.SendTextMessageAsync(chatId, $"Text received: '{text}'", cancellationToken: cancellationToken);
 
         if (chatId != UserId)
         {
-            await bot.SendTextMessageAsync(chatId, "WHO ARE YOU?! I WILL TELL MY MASTER");
-            await bot.SendTextMessageAsync(UserId, $"Someone contacted me! Text: {message.Text}");
+            await bot.SendTextMessageAsync(chatId, "WHO ARE YOU?! I WILL TELL MY MASTER", cancellationToken: cancellationToken);
+            await bot.SendTextMessageAsync(UserId, $"Someone contacted me! Text: {rawText}", cancellationToken: cancellationToken);
+            return;
+        }
+
+        // Comandi di gestione dinamica (/add, /remove, /list)
+        if (text.StartsWith("/ADD "))
+        {
+            await HandleAddCommand(chatId, rawText, cancellationToken);
+            return;
+        }
+
+        if (text.StartsWith("/REMOVE "))
+        {
+            await HandleRemoveCommand(chatId, rawText, cancellationToken);
+            return;
+        }
+
+        if (text == "/LIST")
+        {
+            await HandleListCommand(chatId, cancellationToken);
             return;
         }
 
         switch (text)
         {
             case "/START":
-                var keyboard = new ReplyKeyboardMarkup(new[]
-{
-    new KeyboardButton[] { new KeyboardButton("KILL ALL") },
-    new KeyboardButton[] { new KeyboardButton("UPDATE") },
-    new KeyboardButton[] { new KeyboardButton("KILL FALLGUYS") },
-    new KeyboardButton[] { new KeyboardButton("KILL RAINBOW6") },
-    new KeyboardButton[] { new KeyboardButton("KILL TELEGRAM") },
-    new KeyboardButton[] { new KeyboardButton("KILL DISCORD") },
-    new KeyboardButton[] { new KeyboardButton("KILL CHROME") },
-    new KeyboardButton[] { new KeyboardButton("SHUT DOWN") },
-})
-                {
-                    ResizeKeyboard = true
-                };
-
-                await bot.SendTextMessageAsync(chatId, "Welcome back Master", replyMarkup: keyboard);
+                await bot.SendTextMessageAsync(
+                    chatId,
+                    "Welcome back Master",
+                    replyMarkup: BuildKeyboard(),
+                    cancellationToken: cancellationToken
+                );
                 break;
 
             case "KILL ALL":
                 KillAll();
-                await bot.SendTextMessageAsync(chatId, "Killing All");
+                await bot.SendTextMessageAsync(chatId, "Killing All", cancellationToken: cancellationToken);
                 break;
 
             case "UPDATE":
-                await UpdateUser();
-                break;
-
-            case "KILL FALLGUYS":
-                KillFallGuys();
-                KillEpicGames();
-                await bot.SendTextMessageAsync(chatId, "Killing Fall Guys");
-                break;
-
-            case "K R6S":
-                KillRainbow();
-                KillUbisoft();
-                KillEpicGames();
-                await bot.SendTextMessageAsync(chatId, "Killing Rainbow 6 Siege");
-                break;
-
-            case "KILL TELEGRAM":
-                KillTelegram();
-                await bot.SendTextMessageAsync(chatId, "Killing Telegram");
-                break;
-
-            case "KILL DISCORD":
-                KIllDiscord();
-                await bot.SendTextMessageAsync(chatId, "Killing Discord");
-                break;
-
-            case "KILL CHROME":
-                KIllChrome();
-                await bot.SendTextMessageAsync(chatId, "Killing Chrome");
+                await UpdateUser(cancellationToken);
                 break;
 
             case "SHUT DOWN":
-                await bot.SendTextMessageAsync(chatId, "Shutting down. Bye Bye");
+                await bot.SendTextMessageAsync(chatId, "Shutting down. Bye Bye", cancellationToken: cancellationToken);
                 ShutdownPc();
                 break;
 
             default:
-                await bot.SendTextMessageAsync(chatId, "I don't understand...");
+                var customCmd = Commands.FirstOrDefault(c => c.Button.Equals(text, StringComparison.OrdinalIgnoreCase));
+                if (customCmd != null)
+                {
+                    foreach (var proc in customCmd.Processes)
+                        KillProcess(proc);
+
+                    await bot.SendTextMessageAsync(chatId, $"Killing {customCmd.Button.Replace("KILL ", "")}", cancellationToken: cancellationToken);
+                }
+                else
+                {
+                    await bot.SendTextMessageAsync(chatId, "I don't understand...", cancellationToken: cancellationToken);
+                }
                 break;
         }
     }
 
+    // Formato: /add NomeTasto | Sigla | proc1, proc2
+    static async Task HandleAddCommand(long chatId, string rawText, CancellationToken ct)
+    {
+        var args = rawText.Substring(5).Split('|', StringSplitOptions.TrimEntries);
+        if (args.Length < 3 || string.IsNullOrWhiteSpace(args[0]) || string.IsNullOrWhiteSpace(args[2]))
+        {
+            await botClient.SendTextMessageAsync(
+                chatId,
+                "Formato non valido.\nUsa:\n/add KILL SPOTIFY | S | Spotify",
+                cancellationToken: ct
+            );
+            return;
+        }
+
+        string button = args[0].ToUpperInvariant();
+        string prefix = args[1].ToUpperInvariant();
+        var processes = args[2]
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(p => Path.GetFileNameWithoutExtension(p))
+            .ToList();
+
+        if (button is "KILL ALL" or "UPDATE" or "SHUT DOWN" or "/START")
+        {
+            await botClient.SendTextMessageAsync(chatId, "You cannot overwrite a system command.", cancellationToken: ct);
+            return;
+        }
+
+        Commands.RemoveAll(c => c.Button.Equals(button, StringComparison.OrdinalIgnoreCase));
+        Commands.Add(new CommandConfig
+        {
+            Button = button,
+            StatusPrefix = prefix,
+            Processes = processes
+        });
+
+        SaveConfig();
+        await botClient.SendTextMessageAsync(
+            chatId,
+            $"✅ Button added '{button}' ({string.Join(", ", processes)}).",
+            replyMarkup: BuildKeyboard(),
+            cancellationToken: ct
+        );
+    }
+
+    // Formato: /remove NomeTasto
+    static async Task HandleRemoveCommand(long chatId, string rawText, CancellationToken ct)
+    {
+        string button = rawText.Substring(8).Trim().ToUpperInvariant();
+        int removed = Commands.RemoveAll(c => c.Button.Equals(button, StringComparison.OrdinalIgnoreCase));
+
+        if (removed == 0)
+        {
+            await botClient.SendTextMessageAsync(chatId, $"NO buttons founded as '{button}'.", cancellationToken: ct);
+            return;
+        }
+
+        SaveConfig();
+        await botClient.SendTextMessageAsync(
+            chatId,
+            $"🗑️ Button removed '{button}'.",
+            replyMarkup: BuildKeyboard(),
+            cancellationToken: ct
+        );
+    }
+
+    static async Task HandleListCommand(long chatId, CancellationToken ct)
+    {
+        if (Commands.Count == 0)
+        {
+            await botClient.SendTextMessageAsync(chatId, "No custom commands have been configured.", cancellationToken: ct);
+            return;
+        }
+
+        var lines = Commands.Select(c => $"• {c.Button} [{c.StatusPrefix}] → {string.Join(", ", c.Processes)}");
+        await botClient.SendTextMessageAsync(chatId, "Commands configured:\n" + string.Join("\n", lines), cancellationToken: ct);
+    }
+
+    static ReplyKeyboardMarkup BuildKeyboard()
+    {
+        var rows = new List<KeyboardButton[]>
+        {
+            new[] { new KeyboardButton("KILL ALL") },
+            new[] { new KeyboardButton("UPDATE") }
+        };
+
+        foreach (var cmd in Commands)
+        {
+            rows.Add(new[] { new KeyboardButton(cmd.Button) });
+        }
+
+        rows.Add(new[] { new KeyboardButton("SHUT DOWN") });
+
+        return new ReplyKeyboardMarkup(rows) { ResizeKeyboard = true };
+    }
+
+    static void LoadConfig()
+    {
+        if (File.Exists(ConfigPath))
+        {
+            var json = File.ReadAllText(ConfigPath);
+            Commands = JsonSerializer.Deserialize<List<CommandConfig>>(json) ?? new();
+            return;
+        }
+
+        // Configurazione iniziale basata sui tuoi comandi attuali
+        Commands = new List<CommandConfig>
+        {
+            new() { Button = "KILL FALLGUYS", StatusPrefix = "F",   Processes = new() { "FallGuys_client_game", "EpicGamesLauncher" } },
+            new() { Button = "KILL RAINBOW6", StatusPrefix = "R6S", Processes = new() { "RainbowSix", "upc", "EpicGamesLauncher" } },
+            new() { Button = "KILL TELEGRAM", StatusPrefix = "T",   Processes = new() { "Telegram" } },
+            new() { Button = "KILL DISCORD",  StatusPrefix = "D",   Processes = new() { "Discord" } },
+            new() { Button = "KILL CHROME",   StatusPrefix = "C",   Processes = new() { "Chrome" } }
+        };
+        SaveConfig();
+    }
+
+    static void SaveConfig()
+    {
+        var options = new JsonSerializerOptions { WriteIndented = true };
+        File.WriteAllText(ConfigPath, JsonSerializer.Serialize(Commands, options));
+    }
+
     static Task HandleErrorAsync(ITelegramBotClient bot, Exception exception, CancellationToken cancellationToken)
     {
-        Console.WriteLine($"Errore: {exception.Message}");
+        Console.WriteLine($"Error: {exception.Message}");
         return Task.CompletedTask;
     }
 
-    static async Task UpdateUser()
+    static async Task UpdateUser(CancellationToken ct)
     {
-        KillTelegram();
-        await SendStatus("EG", "EpicGamesLauncher");
-        await SendStatus("F", "FallGuys_client_game");
-        await SendStatus("R6S", "RainbowSix");
-        await SendStatus("T", "Telegram");
-        await SendStatus("D", "Discord");
-        await SendStatus("C", "Chrome");
-        await SendStatus("UC", "upc");
-        await botClient.SendTextMessageAsync(UserId, "Update completed");
-    }
+        var checkedProcs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-    static async Task SendStatus(string prefix, string processName)
-    {
-        bool running = IsProcessRunning(processName);
-        string status = running ? green : red;
-        await botClient.SendTextMessageAsync(UserId, prefix + status);
+        foreach (var cmd in Commands)
+        {
+            foreach (var proc in cmd.Processes)
+            {
+                if (!checkedProcs.Add(proc)) continue;
+                bool running = IsProcessRunning(proc);
+                string status = running ? green : red;
+                await botClient.SendTextMessageAsync(UserId, $"{cmd.StatusPrefix} ({proc}) {status}", cancellationToken: ct);
+            }
+        }
+
+        await botClient.SendTextMessageAsync(UserId, "Update completed", cancellationToken: ct);
     }
 
     static bool IsProcessRunning(string name)
@@ -173,23 +299,13 @@ internal class Program
         }
     }
 
-    static void KillFallGuys() => KillProcess("FallGuys_client_game");
-    static void KillEpicGames() => KillProcess("EpicGamesLauncher");
-    static void KillTelegram() => KillProcess("Telegram");
-    static void KillRainbow() => KillProcess("RainbowSix");
-    static void KillUbisoft() => KillProcess("upc");
-    static void KIllDiscord() => KillProcess("Discord");
-    static void KIllChrome() => KillProcess("Chrome");
-
     static void KillAll()
     {
-        KillFallGuys();
-        KillEpicGames();
-        KillTelegram();
-        KillRainbow();
-        KillUbisoft();
-        KIllDiscord();
-        KIllChrome();
+        foreach (var cmd in Commands)
+        {
+            foreach (var proc in cmd.Processes)
+                KillProcess(proc);
+        }
     }
 
     static void ShutdownPc()

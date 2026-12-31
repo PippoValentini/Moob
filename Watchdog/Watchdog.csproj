@@ -6,7 +6,7 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<OutputType>WinExe</OutputType>
-		<!--permette di eseguire il programma senza mostrare finestre-->
+		<!--allows the programme to run without displaying any windows-->
 	</PropertyGroup>
 
 	<ItemGroup>
