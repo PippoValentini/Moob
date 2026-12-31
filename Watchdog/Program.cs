@@ -39,8 +39,8 @@ internal class Program
     static string green = "✅";
     static string red = "❌";
 
-    static string BotToken = "8902466006:AAFPbYLGJ1hUISo0t3n9aOr4f8a0dMYgVcM"; // Bot's token
-    static long UserId = 6341619196;  // Insert your Telegram's User ID
+    static string BotToken = "ENTER_HERE_YOUR_BOT_CODE"; // Bot's token
+    static long UserId = 1234567890;  // Insert your Telegram's User ID
 
     static readonly string ConfigPath = Path.Combine(AppContext.BaseDirectory, "commands.json");
     static List<CommandConfig> Commands = new();
@@ -193,7 +193,7 @@ internal class Program
         }
     }
 
-    // Formato: /add NomeTasto | Sigla | proc1, proc2
+    // Format: /add NameButton | Code | proc1, proc2
     static async Task HandleAddCommand(long chatId, string rawText, CancellationToken ct)
     {
         var args = rawText.Substring(5).Split('|', StringSplitOptions.TrimEntries);
@@ -237,7 +237,7 @@ internal class Program
         );
     }
 
-    // Formato: /remove NomeTasto
+    // Format: /remove NameButton
     static async Task HandleRemoveCommand(long chatId, string rawText, CancellationToken ct)
     {
         string button = rawText.Substring(8).Trim().ToUpperInvariant();
@@ -300,7 +300,7 @@ internal class Program
             return;
         }
 
-        // Configurazione iniziale basata sui tuoi comandi attuali
+        //basic configuration
         Commands = new List<CommandConfig>
         {
             new() { Button = "KILL FALLGUYS", StatusPrefix = "F",   Processes = new() { "FallGuys_client_game", "EpicGamesLauncher" } },
