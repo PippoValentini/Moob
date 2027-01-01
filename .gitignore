@@ -33,3 +33,8 @@ Thumbs.db
 
 # Publish directory
 publish/
+
+# Moob local configuration & installer output
+config.json
+commands.json
+installer_output/
