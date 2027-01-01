@@ -2,11 +2,35 @@
 
 
 
-A remote control system for Windows PCs via a Telegram bot, developed in **C# (.NET 8)**. It allows you to monitor the status of specific games or launchers that are running, close them remotely, or shut down the computer directly from a Telegram chat.
+A remote control system for Windows PCs via a Telegram bot, developed in **C# (.NET 8)**. It allows you to monitor the status of specific games or applications, close them remotely, or shut down your computer directly from a Telegram chat.
 
 
 
-Commands and keyboard buttons are managed **dynamically via a local `commands.json` file**, so you can add or remove buttons directly from Telegram without editing the source code or recompiling.
+`Moob` runs silently in the background (`WinExe`), handles configuration externally via `config.json`, and lets you add or remove custom buttons **directly from Telegram** through an interactive wizard — no coding or recompiling required.
+
+
+
+---
+
+
+
+## Key Features
+
+
+
+- **Silent Background Execution:** Runs as a `WinExe` application with no console window and includes single-instance protection (`Mutex`) to prevent duplicate processes and Telegram `409 Conflict` errors.
+
+- **External Configuration (`config.json`):** Stores your `BotToken` and `UserId` outside the source code.
+
+- **Interactive Button Wizard:** Add or remove custom buttons directly from Telegram using the `ADD BUTTON` and `REMOVE BUTTON` keys (or via `/add`, `/remove`, and `/list` commands).
+
+- **Dynamic Storage (`commands.json`):** Saves all custom buttons and associated processes locally so they persist across restarts.
+
+- **Safe Shutdown:** Includes a confirmation step (`CONFIRM SHUTDOWN` / `CANCEL`) before shutting down the PC.
+
+- **Startup Resilience & Logging:** Automatically retries connecting if Windows starts before the network is ready, and logs activity/errors to `watchdog.log`.
+
+- **Windows Installer (`Moob_Setup.exe`):** Self-contained setup wizard built with Inno Setup that asks for your Telegram credentials, creates `config.json`, enables auto-start on boot, and launches the bot.
 
 
 
@@ -18,33 +42,13 @@ Commands and keyboard buttons are managed **dynamically via a local `commands.js
 
 
 
-The solution now consists of a single project:
+The solution consists of a single project:
 
 
 
-- **Watchdog**: a background Windows application (`<OutputType>WinExe</OutputType>`) that manages the Telegram bot, receives authorized commands, monitors active processes, terminates them, handles PC shutdown, and dynamically manages custom buttons via `commands.json`.
+- **Watchdog**: a background Windows application (`<OutputType>WinExe</OutputType>`) that manages the Telegram bot, authorized commands, process monitoring/termination, safe shutdown, and dynamic button management.
 
-
-
-*(Note: the previous `Launcherr` project is no longer needed since `Watchdog.exe` runs silently in the background without opening a console window.)*
-
-
-
----
-
-
-
-## Prerequisites
-
-
-
-The following must be installed on the target PC:
-
-- [.NET 8 Runtime (Windows x64)](https://builds.dotnet.microsoft.com/dotnet/Runtime/8.0.19/dotnet-runtime-8.0.19-win-x64.exe) to run the application.
-
-- **.NET 8 SDK** (if you wish to compile the solution directly on the machine).
-
-- A **Telegram bot** created via [@BotFather](https://t.me/BotFather) and your own **Telegram User ID**.
+- **`moob_setup.iss`**: the Inno Setup script used to build the Windows installer (`Moob_Setup.exe`).
 
 
 
@@ -52,77 +56,49 @@ The following must be installed on the target PC:
 
 
 
-## Installation
+## Quick Install (Recommended)
 
 
 
-**Clone the repository:**
-
-```bash
-
-git clone https://github.com/PippoValentini/Moob.git
-
-cd Moob
-
-```
+You do **not** need Visual Studio, the .NET SDK, or the .NET Runtime to use Moob:
 
 
 
----
+1. **Create a Telegram Bot & Get Your User ID:**
+
+   - Open Telegram, search for **@BotFather**, and send `/newbot`. Follow the instructions to receive your **HTTP API Token**.
+
+   - Search for **@userinfobot** and start a chat to get your numeric **Telegram User ID**.
+
+2. **Download the Installer:**
+
+   - Go to the **Releases** section of this repository and download **`Moob_Setup.exe`**.
+
+3. **Run the Setup Wizard:**
+
+   - Launch `Moob_Setup.exe`.
+
+   - Choose the installation folder (default: `%LocalAppData%\Moob`).
+
+   - On the **Telegram Configuration** screen, enter your **Bot Token** and numeric **User ID**.
+
+   - Finish the installation (leave *Start Moob Watchdog in the background* checked).
 
 
 
-## Configuration and Start-up
+The installer will automatically:
+
+- Copy the self-contained `Watchdog.exe`.
+
+- Generate `config.json` with your credentials.
+
+- Create a startup shortcut in `shell:startup` so Moob starts automatically whenever Windows boots.
+
+- Launch the bot in the background.
 
 
 
-### 1. Creating the Bot with BotFather
-
-To create the bot, open Telegram, search for **@BotFather** and send the command `/newbot`. Follow the on-screen instructions to choose the bot’s name and username: once you’ve finished, BotFather will provide you with the **HTTP API Token** needed to connect it to the program.
-
-
-
-### 2. Entering the Token and User ID
-
-Open the `Program.cs` file within the `Watchdog` project and enter the **Token** obtained from BotFather and your **Telegram User ID** (you can retrieve this by messaging `@userinfobot` on Telegram):
-
-
-
-```csharp
-
-static string BotToken = "insert_here_your_bot_token";
-
-static long UserId = 123456789; // Your Telegram User ID
-
-```
-
-
-
-### 3. Build and Run in the Background
-
-Compile the solution with Visual Studio (`Ctrl + Shift + B`) or via terminal (`dotnet build`).
-
-
-
-Because `Watchdog.csproj` is configured with `<OutputType>WinExe</OutputType>`, running `Watchdog.exe` from `Watchdog\bin\Debug\net8.0\` will launch the bot silently in the background — no console window will appear and you do not need to keep Visual Studio open.
-
-
-
-> **Tip:** To close `Watchdog.exe`, press **`Ctrl + Shift + Esc`** to open the **Task Manager**, go to the **Details** tab, find `Watchdog.exe` and click **End task**.
-
-
-
-### 4. Auto-start on Windows Boot (Optional)
-
-1. Navigate to `Watchdog\bin\Debug\net8.0\` and right-click on **`Watchdog.exe`** (type: *Application*) → **Show more options** → **Create shortcut**.
-
-2. Press **`Win + R`**, type `shell:startup` and press **Enter** to open the Windows Startup folder.
-
-3. Move the newly created shortcut into the Startup folder.
-
-
-
-From now on, `Watchdog.exe` will start automatically in the background whenever you turn on your PC.
+> **Tip:** To manually close `Watchdog.exe`, press **`Ctrl + Shift + Esc`** to open the **Task Manager**, go to the **Details** tab, find `Watchdog.exe`, and click **End task**.
 
 
 
@@ -130,11 +106,11 @@ From now on, `Watchdog.exe` will start automatically in the background whenever 
 
 
 
-## Built-in Commands
+## Built-in Commands & Buttons
 
 
 
-| Command | Description |
+| Button / Command | Description |
 
 | :--- | :--- |
 
@@ -142,15 +118,21 @@ From now on, `Watchdog.exe` will start automatically in the background whenever 
 
 | `KILL ALL` | Terminates all processes configured in `commands.json`. |
 
-| `UPDATE` | Checks whether each configured process is currently running (✅/❌) without duplicates. |
+| `UPDATE` | Checks whether each configured process is currently running (✅ / ❌) without duplicates. |
 
-| `SHUT DOWN` | Shuts down the Windows PC immediately. |
+| `ADD BUTTON` | Starts the 3-step guided wizard to add a new custom button. |
+
+| `REMOVE BUTTON` | Displays your custom buttons as a temporary keyboard so you can tap the one to remove. |
+
+| `SHUT DOWN` | Asks for confirmation (`CONFIRM SHUTDOWN` / `CANCEL`) before shutting down the PC. |
+
+| `CANCEL` | Aborts any active wizard or confirmation step and restores the main keyboard. |
 
 | `/list` | Lists all custom buttons currently saved in `commands.json`. |
 
-| `/add` | Adds (or updates) a custom button and refreshes the keyboard. |
+| `/add` | Quick text command to add a button (see below). |
 
-| `/remove` | Removes a custom button and refreshes the keyboard. |
+| `/remove` | Quick text command to remove a button (see below). |
 
 
 
@@ -162,11 +144,7 @@ From now on, `Watchdog.exe` will start automatically in the background whenever 
 
 
 
-On first launch, `Watchdog` automatically generates a **`commands.json`** file in the same folder as `Watchdog.exe` with the default buttons (`KILL FALLGUYS`, `KILL RAINBOW6`, `KILL TELEGRAM`, `KILL DISCORD`, `KILL CHROME`).
-
-
-
-You can manage buttons directly from your Telegram chat:
+On first launch, `Watchdog` automatically creates a **`commands.json`** file in the same folder as `Watchdog.exe` with the default buttons (`KILL FALLGUYS`, `KILL RAINBOW6`, `KILL TELEGRAM`, `KILL DISCORD`, `KILL CHROME`).
 
 
 
@@ -176,84 +154,134 @@ You can manage buttons directly from your Telegram chat:
 
 2. Press **`Ctrl + Shift + Esc`** to open the **Task Manager**.
 
-3. Go to the **Processes** tab, right-click the application and select **Go to details** (or open the **Details** tab directly).
+3. Go to the **Processes** tab, right-click the application, and select **Go to details** (or open the **Details** tab directly).
 
-4. Note the name in the **Name** column (e.g. `Discord.exe`, `Spotify.exe`, `RainbowSix.exe`).
+4. Note the file name in the **Name** column (e.g., `Discord.exe`, `Spotify.exe`, `RainbowSix.exe`).
 
-5. Remove the `.exe` extension (though the bot also handles it automatically).
-
-
-
-### 2. Add a new button with `/add`
-
-Send a message in the Telegram chat using this format:
+5. Remove the `.exe` extension (the bot also strips `.exe` automatically if you include it).
 
 
 
-```text
+### 2. Add a button with the guided wizard (`ADD BUTTON`)
 
-/add BUTTON_NAME | STATUS_PREFIX | process1, process2
+1. Tap **`ADD BUTTON`** on the Telegram keyboard.
 
-```
+2. **Step 1/3:** Send the name you want for the button (e.g., `KILL SPOTIFY`).
 
+3. **Step 2/3:** Send the short prefix used in `UPDATE` status messages (e.g., `S` or `SP`).
 
-
-**Examples:**
-
-- Single process:
-
-  ```text
-
-  /add KILL SPOTIFY | S | Spotify
-
-  ```
-
-- Multiple processes separated by commas:
-
-  ```text
-
-  /add KILL STEAM | ST | Steam, BongoCat
-
-  ```
+4. **Step 3/3:** Send the process name(s). For multiple processes, separate them with commas (e.g., `Spotify` or `Steam, BongoCat`).
 
 
 
-The bot will save the button to `commands.json`, automatically include it in `KILL ALL` and `UPDATE`, and immediately update your Telegram keyboard.
+The bot saves the new button to `commands.json`, includes it in `KILL ALL` and `UPDATE`, and immediately refreshes your keyboard. You can tap **`CANCEL`** at any point to abort.
 
 
 
-*(Note: System commands `KILL ALL`, `UPDATE`, `SHUT DOWN`, and `/start` cannot be overwritten.)*
+### 3. Remove a button with the guided menu (`REMOVE BUTTON`)
+
+1. Tap **`REMOVE BUTTON`** on the Telegram keyboard.
+
+2. Tap the button you want to delete from the list shown (or tap **`CANCEL`** to abort).
 
 
 
-### 3. Remove a button with `/remove`
-
-To delete an existing button, send:
+The bot deletes the entry from `commands.json` and updates your keyboard immediately.
 
 
 
-```text
+### 4. Quick Text Commands (Optional)
 
-/remove BUTTON_NAME
+If you prefer typing instead of using the wizard:
 
-```
+- **Add:** `/add BUTTON_NAME | STATUS_PREFIX | process1, process2`
 
+  *(Example: `/add KILL SPOTIFY | S | Spotify`)*
 
+- **Remove:** `/remove BUTTON_NAME`
 
-**Example:**
+  *(Example: `/remove KILL SPOTIFY`)*
 
-```text
-
-/remove KILL SPOTIFY
-
-```
+- **List:** `/list`
 
 
 
-The bot removes the entry from `commands.json` and updates the keyboard immediately.
+*(Note: System commands `KILL ALL`, `UPDATE`, `SHUT DOWN`, `ADD BUTTON`, `REMOVE BUTTON`, `CANCEL`, `CONFIRM SHUTDOWN`, and `/start` cannot be overwritten.)*
 
 
 
-### 4. View all active buttons with `/list`
+---
 
-Send `/list` to see every custom button currently configured along with its status prefix and associated processes.
+
+
+## Building from Source (For Developers)
+
+
+
+### Prerequisites
+
+- **.NET 8 SDK**
+
+- **Inno Setup** (optional, only if you want to compile `Moob_Setup.exe`)
+
+
+
+### Steps
+
+1. **Clone the repository:**
+
+   ```bash
+
+   git clone https://github.com/PippoValentini/Moob.git
+
+   cd Moob/Watchdog
+
+   ```
+
+2. **Publish as a self-contained single-file executable:**
+
+   ```bash
+
+   dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+
+   ```
+
+   The executable will be generated at:
+
+   `Watchdog\bin\Release\net8.0\win-x64\publish\Watchdog.exe`
+
+3. **Configure credentials (if running manually):**
+
+   Create a `config.json` file next to `Watchdog.exe`:
+
+   ```json
+
+   {
+
+     "BotToken": "INSERT_YOUR_BOT_TOKEN",
+
+     "UserId": 123456789
+
+   }
+
+   ```
+
+4. **Build the Installer (Optional):**
+
+   Open `moob_setup.iss` with **Inno Setup Compiler**, verify the `Source:` path in the `[Files]` section points to your published `Watchdog.exe`, and press **F9** to generate `installer_output\Moob_Setup.exe`.
+
+
+
+---
+
+
+
+## Troubleshooting
+
+
+
+- **Bot doesn't respond after installing or restarting:** Check `watchdog.log` inside `%LocalAppData%\Moob` for connection or configuration errors.
+
+- **Configuration error on startup:** Verify that `%LocalAppData%\Moob\config.json` has a valid `BotToken` (in quotes) and a numeric `UserId` (without quotes).
+
+- **Duplicate process error when rebuilding:** Close `Watchdog.exe` from the **Details** tab of the Task Manager before compiling in Visual Studio.
